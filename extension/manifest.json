@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "XV Player",
+  "version": "3.18",
+  "description": "Left/Right arrow keys always seek the video. On XVideos, pick videos and flick through them in one player.",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.xvideos.com/*",
+        "*://*.pornhub.com/*"
+      ],
+      "js": [
+        "seek.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.xvideos.com/*"
+      ],
+      "js": [
+        "player.js"
+      ],
+      "css": [
+        "player.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
