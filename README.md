@@ -1,6 +1,6 @@
 # XV Player
 
-A free Chrome extension that turns XVideos into a proper lean-back player.
+A free Chrome (and Firefox) extension that turns XVideos into a proper lean-back player.
 Pick videos as you browse, then flick through them full screen with the keyboard.
 
 **18+ only.** Not made by, or connected with, XVideos.
@@ -35,9 +35,20 @@ Chrome may show a "developer mode extensions" notice now and then. That's normal
 
 **Updating:** download the new zip, replace the files in the same folder, then press the reload arrow on the extension in `chrome://extensions`. Your picks, playlists and watched marks are kept.
 
+### Firefox (128 or later)
+
+The same download works in Firefox, but Firefox only keeps add-ons it hasn't signed for as long as it stays open:
+
+1. Download **xv-player.zip** from the [latest release](../../releases/latest) and unzip it.
+2. In Firefox, go to `about:debugging`, click **This Firefox**, then **Load Temporary Add-on…**
+3. Open the unzipped **extension** folder and choose **manifest.json**.
+4. Open or refresh an XVideos tab.
+
+It's removed when Firefox quits, so repeat steps 2–3 after a restart.
+
 ## Privacy
 
-Everything stays in your own Chrome. The extension only talks to the site you're on. No accounts, no tracking, no analytics, nothing sent anywhere else. The code is all here to check.
+Everything stays in your own browser. The extension only talks to the site you're on. No accounts, no tracking, no analytics, nothing sent anywhere else. The code is all here to check.
 
 ## Problems?
 
