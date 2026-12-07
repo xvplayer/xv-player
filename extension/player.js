@@ -11,7 +11,7 @@
   const HOLD_MS = 300;    // holding an arrow key this long starts fast scanning
   const IDLE_MS = 3000;   // how long the mouse is still before the controls fade
   const PICKS_KEY = 'aks-picks';
-  const VERSION = '3.18';
+  const VERSION = '3.19';
   const MAX_PAGES = 40;   // most list pages to read
   const LIST_PAGE = /like|favou?rite|playlist/i;
   const VIDEO_PATH = /^\/video[.\d]/;
@@ -193,8 +193,9 @@
   const ME = Math.random().toString(36).slice(2);
   const shareKey = name => name + '@' + location.origin;
   const WATCHED_KEY = 'aks-watched', SAVED_KEY = 'aks-saved';
-  const AREA = { [PICKS_KEY]: 'local', [WATCHED_KEY]: 'local', [SAVED_KEY]: 'local' }; // everything else: 'session'
-  const areaOf = name => AREA[name] || 'session';
+  const AREA = { [PICKS_KEY]: 'local', [WATCHED_KEY]: 'local', [SAVED_KEY]: 'local' }; // everything else: SHORT
+  let SHORT = 'session'; // 'local' in browsers that keep 'session' from pages (background.js then wipes it at each start)
+  const areaOf = name => AREA[name] || SHORT;
   const readShared = async name => (await chrome.storage[areaOf(name)].get(shareKey(name)))[shareKey(name)];
   let sharing = false;
   function readTab(name) {
@@ -223,7 +224,10 @@
   ];
   async function startSharing() {
     try {
-      if (chrome.extension?.inIncognitoContext || !await chrome.runtime.sendMessage('aks-ready')) return;
+      if (chrome.extension?.inIncognitoContext) return;
+      const area = await chrome.runtime.sendMessage('aks-ready');
+      if (!area) return;
+      if (area === 'local') SHORT = 'local';
       for (const s of shares) {
         const had = (await readShared(s.name))?.list || [];
         const keys = new Set(had.map(i => i.key));

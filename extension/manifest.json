@@ -1,13 +1,22 @@
 {
   "manifest_version": 3,
   "name": "XV Player",
-  "version": "3.18",
+  "version": "3.19",
   "description": "Left/Right arrow keys always seek the video. On XVideos, pick videos and flick through them in one player.",
   "permissions": [
     "storage"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "xv-player@xvplayer",
+      "strict_min_version": "128.0"
+    }
   },
   "content_scripts": [
     {
