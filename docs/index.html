@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XV Player: a lean-back player for XVideos</title>
-<meta name="description" content="Free Chrome extension. Pick videos as you browse XVideos, then flick through them in one clean, keyboard-driven player. 18+.">
+<meta name="description" content="Free extension for Chrome and Firefox. Pick videos as you browse XVideos, then flick through them in one clean, keyboard-driven player. 18+.">
 <meta name="rating" content="adult">
 <style>
   :root { --bg: #0e0e10; --panel: #17171a; --line: #2a2a2f; --text: #ececf0; --dim: #a0a0aa; --red: #d0142c; }
@@ -47,14 +47,14 @@
 <body>
 <div class="wrap">
   <header>
-    <span class="tag">Free Chrome extension &middot; 18+</span>
+    <span class="tag">Free for Chrome &amp; Firefox &middot; 18+</span>
     <h1>XV Player<span>.</span></h1>
     <p class="lead">Pick videos as you browse XVideos, then flick through them in one clean, full-window player you drive with the keyboard.</p>
     <div class="btns">
       <a class="btn main" id="dl" href="#install">Download free</a>
       <a class="btn" id="src" href="#">View the code</a>
     </div>
-    <p class="small">Chrome on Mac, Windows and Linux. Open source. No accounts, no tracking.</p>
+    <p class="small">Chrome or Firefox on Mac, Windows and Linux. Open source. No accounts, no tracking.</p>
     <div class="shot"><img src="img/player.png" alt="The XV Player window: the video fills the screen, with simple controls and a strip of upcoming videos along the bottom" width="1440" height="810"></div>
   </header>
 
@@ -101,8 +101,18 @@
   </ol>
   <p class="small">To update: replace the files in the same folder with the new ones, then press the reload arrow on the extension. Your picks, playlists and watched marks are kept.</p>
 
+  <h3>Firefox (128 or later)</h3>
+  <p style="color:var(--dim)">The same download works. Firefox keeps add-ons it hasn't signed only until it quits:</p>
+  <ol class="steps">
+    <li>Download xv-player.zip (link above) and unzip it.</li>
+    <li>In Firefox, go to <code>about:debugging</code>, click <b>This Firefox</b>, then <b>Load Temporary Add-on&hellip;</b></li>
+    <li>Open the unzipped <b>extension</b> folder and choose <b>manifest.json</b>.</li>
+    <li>Open or refresh an XVideos tab.</li>
+  </ol>
+  <p class="small">It's removed when Firefox quits, so repeat steps 2&ndash;3 after a restart.</p>
+
   <h2>Privacy</h2>
-  <div class="card"><p>Everything stays in your own Chrome. The extension only talks to the site you're on: no accounts, no analytics, nothing sent anywhere else. All the code is public, so anyone can check.</p></div>
+  <div class="card"><p>Everything stays in your own browser. The extension only talks to the site you're on: no accounts, no analytics, nothing sent anywhere else. All the code is public, so anyone can check.</p></div>
 
   <footer>
     XV Player is free and open source (MIT licence). For adults only. Not made by, or connected with, XVideos; all names belong to their owners.
