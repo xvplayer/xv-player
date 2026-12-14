@@ -29,7 +29,7 @@ The browser add-on stores don't accept add-ons for adult sites, so there are two
 ### Easiest: as a userscript (Chrome, Firefox, Edge, Safari)
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) from your browser's add-on store.
-2. Open [the XV Player script](userscript/xv-player.user.js), click **Raw**, then **Install**.
+2. Open [XV Player on Sleazy Fork](https://sleazyfork.org/en/scripts/610898-xv-player) and click **Install this script**.
 3. Open or refresh a tab on any of the sites above.
 
 No Developer mode, stays installed after restarts. In Chrome, Tampermonkey may ask you to switch on "Allow user scripts" for it.
