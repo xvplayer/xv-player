@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "XV Player",
-  "version": "3.19",
-  "description": "Left/Right arrow keys always seek the video. On XVideos, pick videos and flick through them in one player.",
+  "version": "4.0",
+  "description": "Left/Right arrow keys always seek the video. On XVideos, XNXX, Pornhub, YouPorn, RedTube, SpankBang and Eporner, pick videos and flick through them in one player.",
   "permissions": [
     "storage"
   ],
@@ -22,7 +22,13 @@
     {
       "matches": [
         "*://*.xvideos.com/*",
-        "*://*.pornhub.com/*"
+        "*://*.xnxx.com/*",
+        "*://*.pornhub.com/*",
+        "*://*.pornhub.org/*",
+        "*://*.youporn.com/*",
+        "*://*.redtube.com/*",
+        "*://*.spankbang.com/*",
+        "*://*.eporner.com/*"
       ],
       "js": [
         "seek.js"
@@ -32,9 +38,17 @@
     },
     {
       "matches": [
-        "*://*.xvideos.com/*"
+        "*://*.xvideos.com/*",
+        "*://*.xnxx.com/*",
+        "*://*.pornhub.com/*",
+        "*://*.pornhub.org/*",
+        "*://*.youporn.com/*",
+        "*://*.redtube.com/*",
+        "*://*.spankbang.com/*",
+        "*://*.eporner.com/*"
       ],
       "js": [
+        "sites.js",
         "player.js"
       ],
       "css": [

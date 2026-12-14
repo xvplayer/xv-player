@@ -1,4 +1,4 @@
-// Lets the XVideos tabs share found playlists, which the browser keeps in memory and drops when it quits. (Picks are saved on disk.)
+// Lets the tabs of each site share found playlists, which the browser keeps in memory and drops when it quits. (Picks are saved on disk.)
 // Chrome: 'session' storage, opened up to the pages. Browsers that cannot open it up (Firefox may not) get
 // 'local' storage instead, and the plugin wipes those playlists itself when the browser starts or the plugin is installed or reloaded.
 const LISTS = 'aks-lists@';

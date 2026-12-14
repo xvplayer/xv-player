@@ -1,5 +1,7 @@
 // Pick videos on any page (or use a whole page, or your liked list) and flick through them in one player.
 (() => {
+  const SITE = globalThis.XVP_SITE; // this site's rules (sites.js)
+  if (!SITE) return;
   const STEP = 10;        // seconds for the on-screen back/forward buttons
   const ARROW = { fwd: 15, back: 10 };      // seconds for the right / left arrow keys (seek.js has the same numbers)
   const BIG_ARROW = { fwd: 60, back: 30 };  // the same with Shift
@@ -11,10 +13,12 @@
   const HOLD_MS = 300;    // holding an arrow key this long starts fast scanning
   const IDLE_MS = 3000;   // how long the mouse is still before the controls fade
   const PICKS_KEY = 'aks-picks';
-  const VERSION = '3.19';
+  const VERSION = '4.0';
   const MAX_PAGES = 40;   // most list pages to read
   const LIST_PAGE = /like|favou?rite|playlist/i;
-  const VIDEO_PATH = /^\/video[.\d]/;
+  // The video a page address is for, or '' if it is not a video page.
+  const keyOf = u => { try { return u ? SITE.key(u) || '' : ''; } catch (e) { return ''; } };
+  const pageKey = () => keyOf(toUrl(location.href));
 
   // ---------- reading the list ----------
   // Pages can contain broken addresses; those must never stop the plugin.
@@ -25,19 +29,25 @@
   function videoKey(a) {
     const u = toUrl(a.getAttribute('href'));
     if (!u || u.origin !== location.origin) return '';
-    if (VIDEO_PATH.test(u.pathname)) return u.pathname.split('/')[1];
+    const key = keyOf(u);
+    if (key || !SITE.boxMark) return key;
     // Some lists use redirect-style links, but mark the box with the video's id.
-    const box = a.closest('[data-eid], [id^="video_"][data-id]');
+    const box = a.closest(SITE.boxMark);
     if (!box || !(a.querySelector('img') || a.closest('.title'))) return '';
-    return box.dataset.eid ? 'video.' + box.dataset.eid : 'video' + box.dataset.id;
+    return SITE.boxKey(box);
   }
-  // Thumbnail picture for a block. The site keeps the real address in data-src until it is scrolled to.
+  // Thumbnail picture for a block. Sites keep the real address in data-src (or similar) until it is scrolled to.
+  const PIC_ATTRS = ['data-src', 'data-mediumthumb', 'data-thumb_url', 'data-original', 'data-thumbnail', 'data-lazy-src', 'src'];
   function thumbIn(block) {
     const img = block.querySelector('img');
-    const raw = img && (img.getAttribute('data-src') || img.getAttribute('src'));
-    if (!raw) return '';
-    const u = toUrl(raw.replace('THUMBNUM', '1'));
-    return u && (u.protocol === 'https:' || u.origin === location.origin) ? u.href : '';
+    if (!img) return '';
+    for (const name of PIC_ATTRS) {
+      const raw = (img.getAttribute(name) || '').trim();
+      if (!raw || /^data:/i.test(raw)) continue;
+      const u = toUrl(raw.replace('THUMBNUM', '1'));
+      if (u && (u.protocol === 'https:' || u.origin === location.origin)) return u.href;
+    }
+    return '';
   }
 
   function videosInBlock(block, thumb = thumbIn(block)) {
@@ -57,7 +67,7 @@
 
   // The page's videos. Uses the site's thumbnail blocks if it has them, otherwise any link to a video.
   function videosIn(doc) {
-    let all = [...doc.querySelectorAll('.thumb-block')].flatMap(b => videosInBlock(b));
+    let all = SITE.blocks ? [...doc.querySelectorAll(SITE.blocks)].flatMap(b => videosInBlock(b)) : [];
     if (!all.length) {
       const cards = cardsIn(doc);
       all = cards.length ? cards.map(c => c.item) : videosInBlock(doc, '');
@@ -87,7 +97,7 @@
         box = up;
       }
       if (!box.querySelector('img')) continue;
-      const block = a.closest('.thumb-block');
+      const block = SITE.blocks && a.closest(SITE.blocks);
       if (block && onlyOne(block, key)) box = block;
       else if (box === a && a.parentElement && a.parentElement !== doc.body && onlyOne(a.parentElement, key)) box = a.parentElement;
       let dup = false;
@@ -107,7 +117,7 @@
   }
 
   function pagesIn(doc, base = location.href) {
-    return [...doc.querySelectorAll('.pagination a[href]')]
+    return [...doc.querySelectorAll(SITE.pager || '.pagination a[href]')]
       .map(a => toUrl(a.getAttribute('href'), base))
       .filter(u => u && u.origin === location.origin && LIST_PAGE.test(u.pathname))
       .map(u => u.origin + u.pathname + u.search);
@@ -188,7 +198,7 @@
   }
 
   // ---------- shared between tabs ----------
-  // Picks and found playlists are shared by all XVideos tabs: picks are saved on this computer, playlists
+  // Picks and found playlists are shared by all tabs of the same site (each site keeps its own): picks are saved on this computer, playlists
   // last until Chrome quits. If that is not available (or in a private window) they stay in this tab.
   const ME = Math.random().toString(36).slice(2);
   const shareKey = name => name + '@' + location.origin;
@@ -282,7 +292,7 @@
   const LISTS_PART = /(?:^|[-_])(?:playlists|favou?rites)(?:[-_]|$)/i;
   function isPlaylistsPage() {
     const parts = location.pathname.split('/').filter(Boolean), last = parts[parts.length - 1] || '';
-    if (VIDEO_PATH.test(location.pathname) || SOMEONE.test(parts[0] || '') || /^(?:tags?|search)$/i.test(parts[0] || '')) return false;
+    if (pageKey() || SOMEONE.test(parts[0] || '') || /^(?:tags?|search)$/i.test(parts[0] || '')) return false;
     if (parts.slice(0, -1).some(p => kindOf(p) === 'list')) return false; // one playlist
     if (LISTS_PART.test(last) || kindOf(last) === 'list' || parts.length === 1 && ACCOUNT.test(last)) return true;
     if (location.hash.slice(1).split(/[\/&=]/).some(p => kindOf(p) === 'list')) return true;
@@ -359,7 +369,7 @@
   // ---------- liking on the site ----------
   // The site's own thumbs-up on a video page. Its real markup is not known, so it is found by its
   // class, title or label, never by a link to a list (such as "Liked videos").
-  const LIKE = /vote[-_ ]?(?:action[-_ ]?)?(?:good|up|like)|thumbs?[-_ ]?up|\blike(?: this)?\b/i;
+  const LIKE = /votes?[-_ ]?(?:action[-_ ]?)?(?:good|up|like)|thumbs?[-_ ]?up|\blike(?: this)?\b/i;
   const NOT_LIKE = /dislike|vote[-_ ]?(?:action[-_ ]?)?(?:bad|down)|thumbs?[-_ ]?down|videos?-i-like|favou?rite|playlist|comment/i;
   function likeButtonIn(doc) {
     let best = null, bestScore = 0;
@@ -418,15 +428,12 @@
       const b = likeButtonIn(new DOMParser().parseFromString(html, 'text/html'));
       if (b) likedOnSite.set(item.key, isOn(b));
     } catch (e) { /* liking is optional */ }
+    const canHls = !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
+    const found = await SITE.sources(html, { item, signal, canHls });
     const out = [];
-    const probe = document.createElement('video');
-    const names = ['setVideoUrlHigh', 'setVideoUrlLow'];
-    if (probe.canPlayType('application/vnd.apple.mpegurl')) names.unshift('setVideoHLS');
-    for (const n of names) {
-      const m = html.match(new RegExp(n + '\\(\\s*[\'"]([^\'"]+)[\'"]'));
-      if (!m) continue;
-      const u = toUrl(m[1].replace(/\\\//g, '/'));
-      if (u && (u.protocol === 'https:' || u.origin === location.origin)) out.push(u.href);
+    for (const raw of found || []) {
+      const u = toUrl(raw);
+      if (u && (u.protocol === 'https:' || u.origin === location.origin) && !out.includes(u.href)) out.push(u.href);
     }
     return out;
   }
@@ -449,7 +456,7 @@
     auto: 'M3 6h12v2H3zM3 10h12v2H3zM3 14h8v2H3zM14 12v9l7-4.5z',
     intro: 'M3 5h2v14H3zM7 5l7 7-7 7zM14 5l7 7-7 7z',
     sound: 'M3 9v6h4l5 5V4L7 9z', full: 'M5 14H3v7h7v-2H5zM3 10h2V5h5V3H3zM19 19h-5v2h7v-7h-2zM14 3v2h5v5h2V3z',
-    lists: 'M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z', plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
+    lists: 'M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z', listadd: 'M3 6h12v2H3zM3 10h12v2H3zM3 14h8v2H3zM17 10v4h-4v2h4v4h2v-4h4v-2h-4v-4z', plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
     like: 'M1 21h4V9H1zm22-11a2 2 0 0 0-2-2h-6.3l.9-4.6v-.3c0-.4-.2-.8-.4-1.1L14.2 1 7.6 7.6C7.2 8 7 8.4 7 9v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z',
     eye: 'M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
     save: 'M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10z',
@@ -553,20 +560,26 @@
     // Select mode: tick several thumbnails, then remove them together.
     const selectBtn = el('button', 'aks-selbtn', 'Select');
     selectBtn.title = 'Tick several thumbnails, then remove them together';
-    const infoRight = el('div', 'aks-info-r'); infoRight.append(selectBtn, count);
+    // Clear watched: takes every watched video off this list in one go (asks first; Undo puts them back).
+    const clearSeenBtn = el('button', 'aks-selbtn aks-clearseen');
+    clearSeenBtn.title = 'Remove every watched video from this list';
+    clearSeenBtn.hidden = true;
+    const infoRight = el('div', 'aks-info-r'); infoRight.append(clearSeenBtn, selectBtn, count);
     const info = el('div', 'aks-info'); info.append(time, infoRight);
     const selBar = el('div', 'aks-selbar'), selText = el('span'), selRemove = el('button', 'aks-selremove'), selCancel = el('button', '', 'Cancel');
     selBar.append(selText, selRemove, selCancel); selBar.hidden = true;
+    const clearBar = el('div', 'aks-selbar aks-clearbar'), clearText = el('span'), clearYes = el('button', 'aks-selremove'), clearNo = el('button', '', 'Cancel');
+    clearBar.append(clearText, clearYes, clearNo); clearBar.hidden = true;
     const helpBox = el('div', 'aks-help'); helpBox.hidden = true;
     for (const [k, what] of [
       ['Up / Down', 'Previous / next video'], ['Left / Right', `Back ${ARROW.back}s / forward ${ARROW.fwd}s`],
       ['Shift + Left / Right', `Back ${BIG_ARROW.back}s / forward ${BIG_ARROW.fwd}s`], ['Hold Left / Right', 'Scan fast'], ['0 to 9', 'Jump to a point (5 = halfway)'],
       ['Space', 'Play / pause'], ['F or double-click', 'Full screen'], ['Shift + Up / Down', 'Volume'],
-      ['M', 'Mute'], ['S', 'Shuffle'], ['A', 'Auto-play next'], ['I', `Skip the start: off, ${SKIPS.slice(1).join(', ')}s`], ['W', 'Skip videos you have watched'],
-      ['P', 'Add to / remove from picks'], ['\ud83d\udc4d button', 'Like on the site (press again to undo)'], ['\u2630 button', 'Switch to another list (\u2605 = your own playlists)'], ['Save (top right, when playing picks)', 'Save the picks as your own playlist (in the \u2630 menu)'], ['\u2715 on a thumbnail', 'Remove from this list'], ['Select', 'Tick thumbnails (Shift-click ticks a range), then Remove'], ['Esc', 'Leave full screen, then close'], ['?', 'Show / hide this list'], ['Version', VERSION],
+      ['M', 'Mute'], ['S', 'Shuffle'], ['A', 'Auto-play next'], ['I', `Skip the start: off, ${SKIPS.slice(1).join(', ')}s`], ['W', 'Hide watched videos (skipped and off the strip)'],
+      ['P', 'Add to / remove from picks'], ['\ud83d\udc4d button', 'Like on the site (press again to undo)'], ['\u2630 button', 'Switch to another list (\u2605 = your own playlists)'], ['Save (top right, when playing picks)', 'Save the picks as your own playlist (in the \u2630 menu)'], ['\u2715 on a thumbnail', 'Remove from this list'], ['Select', 'Tick thumbnails (Shift-click ticks a range), then Remove'], ['Clear watched', 'Remove every watched video from this list (asks first)'], ['Esc', 'Leave full screen, then close'], ['?', 'Show / hide this list'], ['Version', VERSION],
     ]) helpBox.append(el('b', '', k), el('span', '', what));
     const strip = el('div', 'aks-strip');
-    const bottom = el('div', 'aks-bottom'); bottom.append(seek, info, bar, selBar, strip);
+    const bottom = el('div', 'aks-bottom'); bottom.append(seek, info, bar, selBar, clearBar, strip);
     const menu = el('div', 'aks-menu'); menu.hidden = true;
     root.append(stage, top, bottom, flash, helpBox, menu);
     document.documentElement.append(root);
@@ -579,7 +592,7 @@
     let idleTimer = 0, mouseAt = '';
     function rest() {
       const pausedByUser = video.paused && video.readyState > 0;
-      const busy = pausedByUser || selecting || dragging || !helpBox.hidden || !menu.hidden || msg.dataset.failed ||
+      const busy = pausedByUser || asking || selecting || !clearBar.hidden || dragging || !helpBox.hidden || !menu.hidden || msg.dataset.failed ||
         top.matches(':hover') || bottom.matches(':hover');
       if (busy) { idleTimer = setTimeout(rest, 500); return; }
       root.classList.add('aks-idle');
@@ -606,11 +619,22 @@
     function fail(text) { msg.textContent = text; msg.dataset.failed = '1'; wake(); }
 
 
+    // Hide watched (W): watched videos are skipped and taken off the strip. The one playing stays until you move on.
+    function hiddenItem(v) { return prefs.skipSeen && v !== items[index] && seenMap.has(v.key); }
+    function countText() {
+      const shown = items.filter(v => !hiddenItem(v)), gone = items.length - shown.length;
+      return `${shown.indexOf(items[index]) + 1} of ${shown.length}${gone ? ` \u00b7 ${gone} watched hidden` : ''}`;
+    }
     const refresh = () => {
-      count.textContent = `${index + 1} of ${items.length}${loading ? '\u2026' : ''}`;
+      count.textContent = countText() + (loading ? '\u2026' : '');
       prev.disabled = index === 0;
       next.disabled = index >= items.length - 1;
+      showClearSeen();
     };
+    function applyHide() {
+      for (const [v, t] of tiles) t.classList.toggle('aks-hide', hiddenItem(v));
+      refresh();
+    }
     // Removing from the thumbnails. Only this list (and your picks, when playing them) changes, never the site.
     const leaving = new Set(); // removed while playing: goes when you move on
     const undoBox = el('div', 'aks-undo'), undoText = el('span'), undoBtn = el('button', '', 'Undo');
@@ -679,6 +703,27 @@
       undoTimer = setTimeout(hideUndo, UNDO_MS);
     }
     const removeItem = item => removeMany([item]);
+    // Clear watched: same rule as the red line and Hide watched. Asks first, then removes like Select > Remove.
+    const watchedHere = () => items.filter(v => seenMap.has(v.key) && !leaving.has(v));
+    function showClearSeen() {
+      const n = watchedHere().length;
+      clearSeenBtn.textContent = `Clear watched (${n})`;
+      clearSeenBtn.hidden = !n || selecting || !clearBar.hidden;
+      if (!clearBar.hidden && !n) clearBar.hidden = true;
+    }
+    function askClear(on) {
+      clearBar.hidden = !on;
+      if (on) {
+        const n = watchedHere().length;
+        clearText.textContent = `Remove ${n === 1 ? 'the 1 watched video' : `all ${n} watched videos`} from this list?` + (playingPicks ? ' They also leave your picks.' : '');
+        clearYes.textContent = `Remove ${n}`;
+        hideUndo();
+      }
+      showClearSeen(); wake();
+    }
+    clearSeenBtn.onclick = () => { clearSeenBtn.blur(); if (selecting) setSelecting(false); askClear(true); };
+    clearNo.onclick = () => { clearNo.blur(); askClear(false); };
+    clearYes.onclick = () => { clearYes.blur(); const list = watchedHere(); askClear(false); removeMany(list); };
     let selecting = false, anchor = null;
     const ticked = new Set();
     function showSel() {
@@ -691,13 +736,14 @@
     }
     function setSelecting(on) {
       selecting = on; ticked.clear(); anchor = null;
-      if (on) hideUndo();
+      if (on) { hideUndo(); clearBar.hidden = true; }
+      showClearSeen();
       showSel(); showBig(); wake();
     }
     function tick(item, range) {
       if (range && anchor && items.includes(anchor)) {
         const a = items.indexOf(anchor), b = items.indexOf(item);
-        for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (!leaving.has(items[i])) ticked.add(items[i]);
+        for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (!leaving.has(items[i]) && !hiddenItem(items[i])) ticked.add(items[i]);
       } else if (ticked.has(item)) ticked.delete(item);
       else if (!leaving.has(item)) ticked.add(item);
       anchor = item;
@@ -772,6 +818,7 @@
     function markStrip() {
       strip.querySelector('[aria-current]')?.removeAttribute('aria-current');
       tileFor(items[index]).setAttribute('aria-current', 'true');
+      applyHide();
     }
     function showCurrent() { if (!pointer) strip.scrollLeft = tileFor(items[index]).offsetLeft - 16; }
     strip.addEventListener('wheel', e => { // ordinary mouse wheels scroll the strip sideways
@@ -994,6 +1041,10 @@
     function keyUp(e) { if (e.key === holdKey) stopHold(); }
     window.addEventListener('keyup', keyUp, true);
     window.addEventListener('blur', stopHold);
+    // Opening this video in a new window (the title at the top: click, Cmd-click or middle-click) pauses it here, so it doesn't play twice.
+    const pauseForTitle = e => { if (e.type === 'auxclick' && e.button !== 1) return; stopHold(); video.pause(); };
+    title.addEventListener('click', pauseForTitle);
+    title.addEventListener('auxclick', pauseForTitle);
     function showSkipped(dir, at) {
       say(`${dir < 0 ? '\u2212' : '+'}${Math.round(skipped)}s  \u2192  ${clock(at)}`, PEEK_MS);
       root.classList.add('aks-peek');
@@ -1014,7 +1065,7 @@
       if (!video.getAttribute('src')) return;
       if (video.paused) start(); else { video.pause(); wake(); }
     };
-    // With Skip watched on, Up / Down / auto-play pass over videos you have watched. Clicking a thumbnail still plays it.
+    // With Hide watched on, Up / Down / auto-play pass over videos you have watched (and they are off the strip).
     const isSeen = v => seenMap.has(v.key);
     function onward(i, d) {
       if (prefs.skipSeen) while (i >= 0 && i < items.length && isSeen(items[i])) i += d;
@@ -1024,16 +1075,16 @@
       const i = onward(index + d, d);
       if (i < 0 || i >= items.length) return say(prefs.skipSeen && index + d >= 0 && index + d < items.length ? 'No more unwatched videos this way' : i < 0 ? 'First video' : 'Last video');
       go(i);
-      say(`${index + 1} of ${items.length}`);
+      say(countText());
     };
-    const seenText = () => `Skip watched: ${prefs.skipSeen ? 'on' : 'off'}`;
+    const seenText = () => `Hide watched: ${prefs.skipSeen ? 'on' : 'off'}`;
     function showSkipSeen() {
-      dress(skipSeenBtn, { pic: 'eye', word: 'Skip watched', tip: seenText() + ' (W)' });
+      dress(skipSeenBtn, { pic: 'eye', word: 'Hide watched', tip: seenText() + ' (W)' });
       skipSeenBtn.setAttribute('aria-pressed', String(prefs.skipSeen));
     }
     const firstToPlay = () => { const i = onward(0, 1); return i < items.length ? i : 0; };
-    function toggleSkipSeen() { prefs.skipSeen = !prefs.skipSeen; showSkipSeen(); }
-    function markSeenTiles() { for (const [v, t] of tiles) showSeen(t, v.key); }
+    function toggleSkipSeen() { prefs.skipSeen = !prefs.skipSeen; showSkipSeen(); applyHide(); if (!prefs.skipSeen) showCurrent(); }
+    function markSeenTiles() { for (const [v, t] of tiles) showSeen(t, v.key); applyHide(); }
     // Watching: seconds really played (not jumped over), and the furthest point reached.
     let played = 0, lastAt = 0, furthest = 0, watchedNow = false, savedAt = 0;
     function saveWatch() {
@@ -1191,13 +1242,59 @@
     help.onclick = toggleHelp;
     lists.onclick = toggleMenu;
     pick.onclick = togglePicked;
-    saveBtn.onclick = () => {
-      saveBtn.blur(); wake();
-      const wasFull = document.fullscreenElement === root;
-      const entry = saveAsPlaylist(items.filter(v => !leaving.has(v)));
-      if (entry) say(`Saved "${entry.label}" (${entry.items.length}). It's in the \u2630 menu`, 3000);
-      if (wasFull && !document.fullscreenElement) wake();
-    };
+    saveBtn.onclick = () => { saveBtn.blur(); wake(); openSaveBox(); };
+
+    // ----- the "save as playlist" box -----
+    // Opens over the player and pauses it; Enter saves, Esc / Cancel / a click on the dimmed area closes it.
+    // While it is open the player's shortcut keys are ignored, so typing a name can't trigger them.
+    let asking = false;
+    function openSaveBox() {
+      if (asking) return;
+      const list = items.filter(v => !leaving.has(v) && okPick(v));
+      if (!list.length) return;
+      holdPos = null; stopHold();
+      const wasPlaying = !video.paused;
+      video.pause();
+      asking = true;
+      const shade = el('div', 'aks-savebox'), panel = el('div', 'aks-savepanel');
+      const tag = el('div', 'aks-savetag'); tag.append(icon('listadd'), el('span', '', 'New playlist'));
+      const head = el('div', 'aks-savehead', `Save ${list.length} pick${list.length === 1 ? '' : 's'} as a playlist`);
+      const field = el('input', 'aks-savename');
+      Object.assign(field, { type: 'text', maxLength: 80, spellcheck: false, autocomplete: 'off' });
+      field.setAttribute('aria-label', 'Playlist name');
+      const row = el('div', 'aks-saverow'), btns = el('div', 'aks-savebtns');
+      const cancel = el('button', 'aks-savecancel', 'Cancel'), ok = el('button', 'aks-saveok', 'Save');
+      btns.append(cancel, ok);
+      row.append(el('span', 'aks-savehint', 'Enter to save \u00b7 Esc to cancel'), btns);
+      panel.append(tag, head, field, row);
+      shade.append(panel);
+      root.append(shade);
+      const named = () => /[\p{L}\p{N}]/u.test(field.value);
+      const check = () => { ok.disabled = !named(); };
+      check();
+      field.addEventListener('input', check);
+      field.focus();
+      const resume = () => { if (wasPlaying) video.play().catch(() => {}); wake(); };
+      const done = () => { asking = false; saveBox = null; };
+      const cancelBox = () => { if (!asking) return; done(); shade.remove(); resume(); };
+      const trySave = () => {
+        if (!asking) return;
+        if (!named()) { field.focus(); return; }
+        const entry = saveAsPlaylist(list, field.value);
+        if (!entry) { field.focus(); return; } // kept the other playlist of that name: change the name or cancel
+        done();
+        const tick = el('span', 'aks-savetick', '\u2713');
+        panel.replaceChildren(tick, el('span', '', ` Saved "${entry.label}"`));
+        shade.classList.add('aks-done');
+        resume();
+        setTimeout(() => { shade.classList.add('aks-gone'); setTimeout(() => shade.remove(), 350); }, 1400);
+      };
+      saveBox = { cancelBox, trySave };
+      cancel.onclick = cancelBox;
+      ok.onclick = trySave;
+      shade.addEventListener('click', e => { if (e.target === shade) cancelBox(); });
+    }
+    let saveBox = null;
     like.onclick = toggleLike;
     helpBox.onclick = toggleHelp;
     showSound();
@@ -1264,6 +1361,7 @@
       else if (k === '?') once(toggleHelp);
       else if (k === 'escape') {
         if (selecting) setSelecting(false);
+        else if (!clearBar.hidden) askClear(false);
         else if (!helpBox.hidden) toggleHelp();
         else if (!menu.hidden) toggleMenu();
         else if (document.fullscreenElement) document.exitFullscreen();
@@ -1272,6 +1370,12 @@
       return true;
     }
     function keys(e) {
+      if (asking) { // the save box is open: only Enter and Esc mean anything; letters go into the name
+        if (e.key === 'Escape') { e.preventDefault(); saveBox.cancelBox(); }
+        else if (e.key === 'Enter') { e.preventDefault(); saveBox.trySave(); }
+        e.stopImmediatePropagation();
+        return;
+      }
       if (holdKey && e.key !== holdKey) stopHold();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (act(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -1338,7 +1442,7 @@
   }
 
   // ---------- picking videos ----------
-  // Picks are shared by the XVideos tabs and saved until they are cleared.
+  // Picks are shared by the tabs of this site and saved until they are cleared.
   function okPick(p) {
     try { return new URL(p.url).origin === location.origin && typeof p.key === 'string' && (!p.thumb || /^https?:/.test(p.thumb)); } catch (e) { return false; }
   }
@@ -1358,13 +1462,10 @@
   // Picks saved under a name. They are the plugin's own, kept on this computer, never put on the site.
   const okSaved = l => l && typeof l.key === 'string' && l.key.startsWith('saved:') && typeof l.label === 'string' && Array.isArray(l.items);
   let saved = readTab(SAVED_KEY).filter(okSaved);
-  function saveAsPlaylist(list) {
+  function saveAsPlaylist(list, name) {
     list = list.filter(okPick);
-    if (!list.length) return null;
-    const d = new Date();
-    const name = (prompt(`Save these ${list.length} videos as a playlist (it goes in the \u2630 menu). Name:`,
-      `Picks ${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })}`) || '').trim().slice(0, 80);
-    if (!name) return null;
+    name = String(name || '').trim().slice(0, 80);
+    if (!list.length || !name) return null;
     const same = saved.find(l => l.label.toLowerCase() === name.toLowerCase());
     if (same && !confirm(`You already have a playlist called "${same.label}". Replace it?`)) return null;
     const entry = { key: same ? same.key : 'saved:' + Date.now().toString(36), label: name, t: Date.now(),
@@ -1514,7 +1615,7 @@
   }
   status.onclick = async () => {
     const text = layoutReport();
-    try { await navigator.clipboard.writeText(text); setText(status, 'Copied - paste it into a GitHub issue'); }
+    try { await navigator.clipboard.writeText(text); setText(status, 'Copied'); }
     catch (e) { console.log(text); setText(status, 'Could not copy'); }
     statusHold = Date.now() + 3000;
   };
@@ -1528,9 +1629,9 @@
   // The video this page is about.
   function thisVideo() {
     const meta = n => document.querySelector(`meta[property="og:${n}"]`)?.content?.trim() || '';
-    const title = meta('title') || document.title.replace(/\s*-\s*XVIDEOS\.COM\s*$/i, '').trim();
+    const title = meta('title') || document.title.replace(SITE.titleEnd, '').trim();
     const pic = toUrl(meta('image') || 'x:');
-    return { key: location.pathname.split('/')[1], url: location.origin + location.pathname + location.search, title,
+    return { key: pageKey(), url: location.origin + location.pathname + location.search, title,
       thumb: pic?.protocol === 'https:' ? pic.href : '' };
   }
   const playThis = () => open([thisVideo()], false);
@@ -1545,7 +1646,7 @@
   onTop.onclick = e => { e.preventDefault(); e.stopPropagation(); onTop.blur(); playThis(); };
   function placeOnTop() {
     const room = v => { const r = v.getBoundingClientRect(); return r.width >= 240 && r.height >= 130 ? r.width * r.height : 0; };
-    const site = ui || !VIDEO_PATH.test(location.pathname) ? null :
+    const site = ui || !pageKey() ? null :
       [...document.querySelectorAll('video')].filter(v => room(v) && getComputedStyle(v).visibility !== 'hidden').sort((a, b) => room(b) - room(a))[0];
     if (!site) { onTop.remove(); return false; }
     if (!onTop.isConnected) document.documentElement.append(onTop);
@@ -1563,7 +1664,7 @@
   function update() {
     try { rememberHere(); } catch (e) { /* the shortcuts must never stop the player */ }
     try { markBlocks(); problem = ''; } catch (e) { problem = String(e.message || e).slice(0, 120); }
-    const onVideo = VIDEO_PATH.test(location.pathname);
+    const onVideo = !!pageKey();
     const canWhole = !onVideo && (isList() || cardCount > 0);
     const n = picks.length;
     whole.hidden = !canWhole;
@@ -1572,7 +1673,7 @@
     chosen.hidden = clear.hidden = !n;
     addThis.hidden = !onVideo;
     if (onVideo) {
-      const on = isPicked(location.pathname.split('/')[1]);
+      const on = isPicked(pageKey());
       setText(addThis, on ? '\u2713 In picks' : '+ Add to picks');
       addThis.title = on ? 'Remove this video from your picks' : 'Add this video to your picks';
     }

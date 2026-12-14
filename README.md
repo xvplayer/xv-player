@@ -1,9 +1,11 @@
 # XV Player
 
-A free Chrome (and Firefox) extension that turns XVideos into a proper lean-back player.
+A better player and playlist builder for XVideos, Pornhub, XNXX and more. Free for Chrome and Firefox.
 Pick videos as you browse, then flick through them full screen with the keyboard.
 
-**18+ only.** Not made by, or connected with, XVideos.
+**Works on:** XVideos, XNXX, Pornhub, YouPorn, RedTube, SpankBang and Eporner.
+
+**18+ only.** Not made by, or connected with, any of these sites.
 
 ![The player](docs/img/player.png)
 
@@ -14,7 +16,7 @@ Pick videos as you browse, then flick through them full screen with the keyboard
 - One clean full-window player: next / previous, shuffle, auto-play, a seek bar with a preview picture, volume, full screen.
 - **Keyboard first.** Right / Left skip 15 s / 10 s (Shift: 60 s / 30 s), Up / Down change video, hold an arrow to scan fast. Press **?** for the full list.
 - **Skip start** jumps past the first 10, 20, 30 or 60 seconds of every video.
-- **Watched marks.** A thin bar on thumbnails shows how far you got, and the player carries on where you left off. **Skip watched** passes over anything you've seen.
+- **Watched marks.** A thin bar on thumbnails shows how far you got, and the player carries on where you left off. **Hide watched** skips anything you've seen and takes it off the list, or **Clear watched** removes it in one go.
 - **Save your picks as your own playlists** (kept in the extension, not on the site).
 - Tidy a list fast: an ✕ on each thumbnail, or **Select** to remove many at once, with Undo.
 - 👍 likes the video on the site without leaving the player (you need to be signed in to the site).
@@ -28,7 +30,7 @@ Chrome's web store doesn't accept add-ons for adult sites, so you install it you
 2. In Chrome, go to `chrome://extensions`.
 3. Switch on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the unzipped **extension** folder.
-5. Open or refresh an XVideos tab. You'll see the red buttons in the bottom-right corner.
+5. Open or refresh a tab on any of the sites above. You'll see the red buttons in the bottom-right corner.
 
 Keep the folder somewhere permanent (not Downloads, if you tidy that): Chrome loads it from there each time.
 Chrome may show a "developer mode extensions" notice now and then. That's normal for anything installed this way.
@@ -42,7 +44,7 @@ The same download works in Firefox, but Firefox only keeps add-ons it hasn't sig
 1. Download **xv-player.zip** from the [latest release](../../releases/latest) and unzip it.
 2. In Firefox, go to `about:debugging`, click **This Firefox**, then **Load Temporary Add-on…**
 3. Open the unzipped **extension** folder and choose **manifest.json**.
-4. Open or refresh an XVideos tab.
+4. Open or refresh a tab on any of the sites above.
 
 It's removed when Firefox quits, so repeat steps 2–3 after a restart.
 

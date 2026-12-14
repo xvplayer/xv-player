@@ -144,3 +144,25 @@
 .aks-menu .aks-row .aks-item { flex: 1 1 auto !important; min-width: 0; width: auto !important; }
 #aks-launch .aks-menu .aks-del, #aks-player .aks-menu .aks-del { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 6px; background: transparent; color: #aaa; font: 14px system-ui, sans-serif; }
 #aks-launch .aks-menu .aks-del:hover, #aks-player .aks-menu .aks-del:hover { background: #c8102e; color: #fff; }
+/* the "save as playlist" box (3.21) */
+#aks-player .aks-savebox { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6); transition: opacity .3s; cursor: auto !important; }
+#aks-player .aks-savebox * { cursor: auto !important; }
+#aks-player .aks-savepanel { width: 440px; max-width: 100%; padding: 26px 28px; border: 1px solid #333; border-radius: 14px; background: #1e1e1e; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+#aks-player .aks-savetag { display: flex; align-items: center; gap: 6px; color: #e5484d; font: 600 12px system-ui, sans-serif; }
+#aks-player .aks-savetag svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+#aks-player .aks-savehead { margin: 10px 0 18px; color: #fff; font: 600 18px system-ui, sans-serif; }
+#aks-player .aks-savename { display: block; width: 100%; margin: 0; padding: 4px 0 6px; border: 0; border-bottom: 2px solid #555; border-radius: 0; background: transparent; color: #fff; font: 26px system-ui, sans-serif; caret-color: #e5484d; outline: none; cursor: text !important; }
+#aks-player .aks-savename:focus { border-bottom-color: #e5484d; }
+#aks-player .aks-saverow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+#aks-player .aks-savehint { color: #888; font: 12px system-ui, sans-serif; }
+#aks-player .aks-savebtns { display: flex; gap: 10px; margin-left: auto; }
+#aks-player .aks-savepanel button { padding: 8px 18px; border: 1px solid #555; border-radius: 8px; background: transparent; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer !important; }
+#aks-player .aks-savepanel .aks-saveok { border-color: #e5484d; background: #e5484d; }
+#aks-player .aks-savepanel .aks-saveok:disabled { border-color: #3a3a3a; background: #3a3a3a; color: #777; cursor: default !important; }
+#aks-player .aks-savebox.aks-done { background: transparent; pointer-events: none; }
+#aks-player .aks-done .aks-savepanel { width: auto; padding: 12px 20px; color: #fff; font: 600 15px system-ui, sans-serif; }
+#aks-player .aks-savetick { color: #3ecf6e; font-weight: 700; }
+#aks-player .aks-savebox.aks-gone { opacity: 0; }
+@media (max-width: 480px) { #aks-player .aks-savepanel { padding: 22px 20px; } #aks-player .aks-savename { font-size: 22px; } }
+/* Hide watched (3.22) */
+#aks-player .aks-tile.aks-hide { display: none; }
