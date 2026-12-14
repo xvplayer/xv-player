@@ -24,7 +24,17 @@ Pick videos as you browse, then flick through them full screen with the keyboard
 
 ## Install (2 minutes)
 
-Chrome's web store doesn't accept add-ons for adult sites, so you install it yourself:
+The browser add-on stores don't accept add-ons for adult sites, so there are two ways in.
+
+### Easiest: as a userscript (Chrome, Firefox, Edge, Safari)
+
+1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) from your browser's add-on store.
+2. Open [the XV Player script](userscript/xv-player.user.js), click **Raw**, then **Install**.
+3. Open or refresh a tab on any of the sites above.
+
+No Developer mode, stays installed after restarts. In Chrome, Tampermonkey may ask you to switch on "Allow user scripts" for it.
+
+### Or: as a Chrome extension
 
 1. Download **xv-player.zip** from the [latest release](../../releases/latest) and unzip it.
 2. In Chrome, go to `chrome://extensions`.
@@ -37,7 +47,7 @@ Chrome may show a "developer mode extensions" notice now and then. That's normal
 
 **Updating:** download the new zip, replace the files in the same folder, then press the reload arrow on the extension in `chrome://extensions`. Your picks, playlists and watched marks are kept.
 
-### Firefox (128 or later)
+### Firefox (128 or later)*
 
 The same download works in Firefox, but Firefox only keeps add-ons it hasn't signed for as long as it stays open:
 
@@ -47,6 +57,8 @@ The same download works in Firefox, but Firefox only keeps add-ons it hasn't sig
 4. Open or refresh a tab on any of the sites above.
 
 It's removed when Firefox quits, so repeat steps 2–3 after a restart.
+
+\* Unfortunately, regular Firefox removes add-ons that Mozilla hasn't signed. To keep XV Player installed for good, use [Firefox Developer Edition](https://www.mozilla.org/firefox/developer/): go to `about:config` and set `xpinstall.signatures.required` to **false**. Then download **xv-player.xpi** from the [latest release](../../releases/latest), go to `about:addons`, click the gear and choose **Install Add-on From File…**
 
 ## Privacy
 

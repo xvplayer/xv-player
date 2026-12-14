@@ -13,7 +13,7 @@
   const HOLD_MS = 300;    // holding an arrow key this long starts fast scanning
   const IDLE_MS = 3000;   // how long the mouse is still before the controls fade
   const PICKS_KEY = 'aks-picks';
-  const VERSION = '4.0';
+  const VERSION = '4.1';
   const MAX_PAGES = 40;   // most list pages to read
   const LIST_PAGE = /like|favou?rite|playlist/i;
   // The video a page address is for, or '' if it is not a video page.

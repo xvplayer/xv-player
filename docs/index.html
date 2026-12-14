@@ -47,9 +47,9 @@
 <body>
 <div class="wrap">
   <header>
-    <span class="tag">Free for Chrome &amp; Firefox &middot; 18+</span>
-    <h1>XV Player<span>.</span></h1>
-    <p class="lead">A better player and playlist builder for XVideos, Pornhub, XNXX and more. Pick videos as you browse, then flick through them in one clean, full-window player you drive with the keyboard.</p>
+    <span class="tag">XV Player &middot; Free for Chrome &amp; Firefox &middot; 18+</span>
+    <h1>Stop juggling tabs<span>.</span></h1>
+    <p class="lead">Hit <b>+ Add</b> on anything that looks good, then watch the lot back-to-back in one full-window player. Right and left arrows skip, up and down change video.</p>
     <p class="small">Works on XVideos, XNXX, Pornhub, YouPorn, RedTube, SpankBang and Eporner.</p>
     <div class="btns">
       <a class="btn main" id="dl" href="#install">Download free</a>
@@ -94,7 +94,17 @@
   </div>
 
   <h2 id="install">Install in 2 minutes</h2>
-  <p style="color:var(--dim);margin-top:-8px">Chrome's web store doesn't take add-ons for adult sites, so you add it yourself. It's quick:</p>
+  <p style="color:var(--dim);margin-top:-8px">The browser add-on stores don't take add-ons for adult sites, so there are two ways in. The first is the easiest.</p>
+
+  <h3>Easiest: as a userscript (Chrome, Firefox, Edge, Safari)</h3>
+  <ol class="steps">
+    <li>Install <a href="https://www.tampermonkey.net/">Tampermonkey</a> or <a href="https://violentmonkey.github.io/">Violentmonkey</a> from your browser's add-on store.</li>
+    <li><a id="us" href="https://sleazyfork.org/">Open the XV Player script</a> and click <b>Install</b>.</li>
+    <li>Open or refresh a tab on any supported site. The red buttons appear in the bottom-right corner.</li>
+  </ol>
+  <p class="small">No Developer mode, stays installed after restarts, and updates itself. In Chrome, Tampermonkey may ask you to switch on "Allow user scripts" for it in its extension settings.</p>
+
+  <h3>Or: as a Chrome extension</h3>
   <ol class="steps">
     <li><a id="zip" href="#">Download xv-player.zip</a> and unzip it. Keep the folder somewhere permanent.</li>
     <li>In Chrome, go to <code>chrome://extensions</code>.</li>
@@ -104,8 +114,8 @@
   </ol>
   <p class="small">To update: replace the files in the same folder with the new ones, then press the reload arrow on the extension. Your picks, playlists and watched marks are kept.</p>
 
-  <h3>Firefox (128 or later)</h3>
-  <p style="color:var(--dim)">The same download works. Firefox keeps add-ons it hasn't signed only until it quits:</p>
+  <h3>Firefox extension (128 or later)*</h3>
+  <p style="color:var(--dim)">The userscript above is easier in Firefox. The extension download works too, but Firefox keeps add-ons it hasn't signed only until it quits:</p>
   <ol class="steps">
     <li>Download xv-player.zip (link above) and unzip it.</li>
     <li>In Firefox, go to <code>about:debugging</code>, click <b>This Firefox</b>, then <b>Load Temporary Add-on&hellip;</b></li>
@@ -113,6 +123,7 @@
     <li>Open or refresh a tab on any supported site.</li>
   </ol>
   <p class="small">It's removed when Firefox quits, so repeat steps 2&ndash;3 after a restart.</p>
+  <p class="small">* Unfortunately, regular Firefox removes add-ons that Mozilla hasn't signed. To keep XV Player installed for good, use <a href="https://www.mozilla.org/firefox/developer/">Firefox Developer Edition</a>: go to <code>about:config</code> and set <code>xpinstall.signatures.required</code> to <b>false</b>. Then download <b>xv-player.xpi</b> from the <a id="xpi" href="https://github.com/xvplayer/xv-player/releases/latest">latest release</a>, go to <code>about:addons</code>, click the gear and choose <b>Install Add-on From File&hellip;</b></p>
 
   <h2>Privacy</h2>
   <div class="card"><p>Everything stays in your own browser. The extension only talks to the site you're on: no accounts, no analytics, nothing sent anywhere else. All the code is public, so anyone can check.</p></div>
